@@ -1,0 +1,2403 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WaterTrack - Seguimiento de Clientes</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/12.7.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/12.7.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/12.7.0/firebase-firestore-compat.js"></script>
+    <style>
+        /* ===== RESET Y BASE ===== */
+        :root {
+            --rosa-suave: #ffc2d1;
+            --rosa-medio: #ff8fab;
+            --rosa-intenso: #fb6f92;
+            --lavanda: #cdb4db;
+            --lavanda-claro: #e2d9f3;
+            --azul-pastel: #a2d2ff;
+            --verde-menta: #95d5b2;
+            --verde-menta-claro: #d8f3dc;
+            --amarillo-pastel: #ffd6ba;
+            --coral: #ff9a8b;
+            --gris-claro: #f7f7f9;
+            --gris-medio: #e9ecef;
+            --oscuro: #495057;
+            --oscuro-claro: #6c757d;
+            --blanco: #ffffff;
+            --sombra: 0 2px 15px rgba(0,0,0,0.05);
+            --sombra-fuerte: 0 8px 30px rgba(0,0,0,0.12);
+            --radio: 16px;
+            --transicion: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'SF Pro Display', system-ui, sans-serif;
+            background: linear-gradient(135deg, #f9f7fe 0%, #f0edf5 100%);
+            color: var(--oscuro);
+            line-height: 1.5;
+            min-height: 100vh;
+            padding-bottom: 90px;
+        }
+
+        /* ===== HEADER ===== */
+        .header {
+            background: linear-gradient(135deg, var(--rosa-intenso) 0%, var(--lavanda) 100%);
+            color: white;
+            padding: 1rem;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            box-shadow: 0 4px 20px rgba(251, 111, 146, 0.15);
+            border-bottom: none;
+        }
+
+        .header-contenido {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 700;
+            font-size: 1.3rem;
+        }
+
+        .logo-icono {
+            background: rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(10px);
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 15px rgba(255, 255, 255, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .logo-icono i {
+            font-size: 1.4rem;
+        }
+
+        .header-estadisticas {
+            display: flex;
+            gap: 25px;
+            font-size: 0.9rem;
+        }
+
+        .estadistica {
+            text-align: center;
+            background: rgba(255, 255, 255, 0.15);
+            padding: 0.5rem 1rem;
+            border-radius: 12px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .estadistica-valor {
+            display: block;
+            font-size: 1.4rem;
+            font-weight: 700;
+            margin-bottom: 2px;
+        }
+
+        .estadistica-etiqueta {
+            font-size: 0.8rem;
+            opacity: 0.9;
+        }
+
+        /* ===== FILTROS ===== */
+        .filtros {
+            background: var(--blanco);
+            padding: 1rem;
+            position: sticky;
+            top: 76px;
+            z-index: 999;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.04);
+            backdrop-filter: blur(10px);
+            background: rgba(255, 255, 255, 0.95);
+        }
+
+        .filtros-contenido {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            gap: 10px;
+            overflow-x: auto;
+            padding-bottom: 5px;
+            scrollbar-width: thin;
+        }
+
+        .filtro-btn {
+            padding: 0.65rem 1.2rem;
+            border: none;
+            border-radius: 25px;
+            background: var(--gris-claro);
+            color: var(--oscuro);
+            font-weight: 600;
+            font-size: 0.9rem;
+            white-space: nowrap;
+            cursor: pointer;
+            transition: var(--transicion);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            border: 1px solid transparent;
+        }
+
+        .filtro-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--sombra);
+            border-color: var(--rosa-suave);
+        }
+
+        .filtro-btn.activo {
+            background: linear-gradient(135deg, var(--rosa-intenso) 0%, var(--lavanda) 100%);
+            color: white;
+            box-shadow: 0 4px 15px rgba(251, 111, 146, 0.25);
+        }
+
+        .filtro-btn.rojo {
+            background: var(--rosa-suave);
+            color: var(--rosa-intenso);
+        }
+
+        .filtro-btn.rojo.activo {
+            background: var(--rosa-intenso);
+            color: white;
+        }
+
+        .filtro-btn.amarillo {
+            background: var(--amarillo-pastel);
+            color: #e85d04;
+        }
+
+        .filtro-btn.amarillo.activo {
+            background: linear-gradient(135deg, #ff9a00 0%, #ffd166 100%);
+            color: white;
+        }
+
+        .filtro-btn.verde {
+            background: var(--verde-menta-claro);
+            color: var(--verde-menta);
+        }
+
+        .filtro-btn.verde.activo {
+            background: linear-gradient(135deg, var(--verde-menta) 0%, #52b788 100%);
+            color: white;
+        }
+
+        /* ===== CONTADOR Y BUSCADOR ===== */
+        .controles-superiores {
+            max-width: 1200px;
+            margin: 1.5rem auto 1rem;
+            padding: 0 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .contador {
+            font-size: 0.95rem;
+            color: var(--oscuro);
+            font-weight: 500;
+            background: var(--blanco);
+            padding: 0.5rem 1rem;
+            border-radius: 12px;
+            box-shadow: var(--sombra);
+        }
+
+        .contador strong {
+            color: var(--rosa-intenso);
+        }
+
+        .buscador-contenedor {
+            position: relative;
+            width: 100%;
+            max-width: 300px;
+        }
+
+        .buscador {
+            width: 100%;
+            padding: 0.75rem 1rem 0.75rem 2.5rem;
+            border: 2px solid var(--gris-medio);
+            border-radius: 25px;
+            font-size: 0.95rem;
+            transition: var(--transicion);
+            background: var(--blanco);
+            box-shadow: var(--sombra);
+        }
+
+        .buscador:focus {
+            outline: none;
+            border-color: var(--rosa-intenso);
+            box-shadow: 0 0 0 3px rgba(251, 111, 146, 0.1);
+        }
+
+        .buscador-icono {
+            position: absolute;
+            left: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--rosa-intenso);
+        }
+
+        /* ===== LISTA DE CLIENTES ===== */
+        .contenedor-principal {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 1rem;
+        }
+
+        .clientes-lista {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1.2rem;
+            margin-bottom: 2rem;
+        }
+
+        .cliente-tarjeta {
+            background: var(--blanco);
+            border-radius: var(--radio);
+            padding: 1.5rem;
+            box-shadow: var(--sombra);
+            border-left: 6px solid var(--lavanda);
+            transition: var(--transicion);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .cliente-tarjeta:hover {
+            transform: translateY(-4px);
+            box-shadow: var(--sombra-fuerte);
+        }
+
+        .cliente-tarjeta::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--rosa-intenso), var(--lavanda));
+            opacity: 0;
+            transition: var(--transicion);
+        }
+
+        .cliente-tarjeta:hover::before {
+            opacity: 1;
+        }
+
+        .cliente-tarjeta.atrasado {
+            border-left-color: var(--rosa-intenso);
+            background: linear-gradient(to right, var(--rosa-suave) 0%, var(--blanco) 100%);
+            animation: pulseAtrasado 2s infinite;
+        }
+
+        .cliente-tarjeta.hoy {
+            border-left-color: #ff9a00;
+            background: linear-gradient(to right, var(--amarillo-pastel) 0%, var(--blanco) 100%);
+        }
+
+        .cliente-tarjeta.futuro {
+            border-left-color: var(--verde-menta);
+            background: linear-gradient(to right, var(--verde-menta-claro) 0%, var(--blanco) 100%);
+        }
+
+        .cliente-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 1.2rem;
+        }
+
+        .cliente-info-principal {
+            flex: 1;
+        }
+
+        .cliente-nombre {
+            font-size: 1.4rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            color: var(--oscuro);
+        }
+
+        .cliente-producto {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 0.4rem 0.9rem;
+            background: var(--lavanda-claro);
+            color: var(--lavanda);
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-right: 0.5rem;
+            border: 1px solid rgba(205, 180, 219, 0.3);
+        }
+
+        .cliente-producto.pcb { background: #e2d9f3; color: #7b6b9d; }
+        .cliente-producto.filtro { background: #d8f3dc; color: #2d6a4f; }
+        .cliente-producto.maquina { background: #caf0f8; color: #0077b6; }
+
+        .cliente-estado {
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            white-space: nowrap;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .estado-atrasado {
+            background: linear-gradient(135deg, var(--rosa-intenso) 0%, var(--coral) 100%);
+            color: white;
+            animation: pulseEstado 2s infinite;
+        }
+
+        .estado-hoy {
+            background: linear-gradient(135deg, #ff9a00 0%, #ffd166 100%);
+            color: white;
+        }
+
+        .estado-futuro {
+            background: linear-gradient(135deg, var(--verde-menta) 0%, #52b788 100%);
+            color: white;
+        }
+
+        .cliente-detalles {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 1.2rem;
+            margin-bottom: 1.5rem;
+            padding: 1rem;
+            background: rgba(251, 111, 146, 0.03);
+            border-radius: 12px;
+            border: 1px solid rgba(251, 111, 146, 0.1);
+        }
+
+        .detalle-item {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .detalle-etiqueta {
+            font-size: 0.8rem;
+            color: var(--oscuro-claro);
+            margin-bottom: 0.3rem;
+            font-weight: 500;
+        }
+
+        .detalle-valor {
+            font-weight: 600;
+            color: var(--oscuro);
+            font-size: 1rem;
+        }
+
+        .detalle-valor.atrasado { color: var(--rosa-intenso); }
+        .detalle-valor.hoy { color: #ff9a00; }
+        .detalle-valor.futuro { color: var(--verde-menta); }
+
+        .cliente-notas {
+            font-size: 0.9rem;
+            color: var(--oscuro-claro);
+            margin-bottom: 1.5rem;
+            padding: 0.8rem 1rem;
+            background: rgba(251, 111, 146, 0.03);
+            border-radius: 12px;
+            border-left: 3px solid var(--lavanda);
+        }
+
+        /* ===== ACCIONES ===== */
+        .acciones-cliente {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 0.75rem;
+        }
+
+        .btn-accion {
+            padding: 0.85rem;
+            border: none;
+            border-radius: 12px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            transition: var(--transicion);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-accion:active {
+            transform: scale(0.96);
+        }
+
+        .btn-accion::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 5px;
+            height: 5px;
+            background: rgba(255, 255, 255, 0.5);
+            opacity: 0;
+            border-radius: 100%;
+            transform: scale(1, 1) translate(-50%);
+            transform-origin: 50% 50%;
+        }
+
+        .btn-accion:focus:not(:active)::after {
+            animation: ripple 1s ease-out;
+        }
+
+        @keyframes ripple {
+            0% {
+                transform: scale(0, 0);
+                opacity: 0.5;
+            }
+            100% {
+                transform: scale(20, 20);
+                opacity: 0;
+            }
+        }
+
+        .btn-llamar {
+            background: linear-gradient(135deg, var(--azul-pastel) 0%, #90e0ef 100%);
+            color: white;
+            box-shadow: 0 4px 15px rgba(162, 210, 255, 0.3);
+        }
+
+        .btn-llamar:hover {
+            background: linear-gradient(135deg, #90e0ef 0%, var(--azul-pastel) 100%);
+            box-shadow: 0 6px 20px rgba(162, 210, 255, 0.4);
+        }
+
+        .btn-whatsapp {
+            background: linear-gradient(135deg, #25D366 0%, #128C7E 100%);
+            color: white;
+            box-shadow: 0 4px 15px rgba(37, 211, 102, 0.3);
+        }
+
+        .btn-whatsapp:hover {
+            background: linear-gradient(135deg, #128C7E 0%, #25D366 100%);
+            box-shadow: 0 6px 20px rgba(37, 211, 102, 0.4);
+        }
+
+        .btn-contacto {
+            background: linear-gradient(135deg, var(--lavanda) 0%, var(--rosa-medio) 100%);
+            color: white;
+            box-shadow: 0 4px 15px rgba(205, 180, 219, 0.3);
+        }
+
+        .btn-contacto:hover {
+            background: linear-gradient(135deg, var(--rosa-medio) 0%, var(--lavanda) 100%);
+            box-shadow: 0 6px 20px rgba(205, 180, 219, 0.4);
+        }
+
+        .btn-accion i {
+            font-size: 1.2rem;
+        }
+
+        /* ===== ESTADO VACÍO ===== */
+        .estado-vacio {
+            text-align: center;
+            padding: 4rem 2rem;
+            color: var(--oscuro-claro);
+            max-width: 500px;
+            margin: 2rem auto;
+            background: var(--blanco);
+            border-radius: var(--radio);
+            box-shadow: var(--sombra);
+            border: 1px solid rgba(251, 111, 146, 0.1);
+        }
+
+        .estado-vacio i {
+            font-size: 3.5rem;
+            margin-bottom: 1.5rem;
+            background: linear-gradient(135deg, var(--rosa-intenso) 0%, var(--lavanda) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .estado-vacio h3 {
+            font-size: 1.5rem;
+            margin-bottom: 0.75rem;
+            color: var(--oscuro);
+        }
+
+        .estado-vacio p {
+            margin-bottom: 2rem;
+            font-size: 1rem;
+            line-height: 1.6;
+        }
+
+        .btn-empezar {
+            background: linear-gradient(135deg, var(--rosa-intenso) 0%, var(--lavanda) 100%);
+            color: white;
+            border: none;
+            padding: 1rem 2rem;
+            border-radius: 25px;
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: var(--transicion);
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            box-shadow: 0 4px 15px rgba(251, 111, 146, 0.3);
+        }
+
+        .btn-empezar:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(251, 111, 146, 0.4);
+        }
+
+        /* ===== BOTÓN FLOTANTE ===== */
+        .btn-flotante {
+            position: fixed;
+            bottom: 2rem;
+            right: 1rem;
+            width: 64px;
+            height: 64px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--rosa-intenso) 0%, var(--lavanda) 100%);
+            color: white;
+            border: none;
+            font-size: 1.8rem;
+            cursor: pointer;
+            box-shadow: 0 6px 25px rgba(251, 111, 146, 0.4);
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: var(--transicion);
+        }
+
+        .btn-flotante:hover {
+            transform: scale(1.1) rotate(90deg);
+            box-shadow: 0 10px 35px rgba(251, 111, 146, 0.6);
+        }
+
+        /* ===== MODAL ===== */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.7);
+            backdrop-filter: blur(5px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+            z-index: 2000;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .modal-overlay.activo {
+            display: flex;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .modal {
+            background: var(--blanco);
+            border-radius: var(--radio);
+            width: 100%;
+            max-width: 500px;
+            max-height: 90vh;
+            overflow: hidden;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.25);
+            animation: modalSlide 0.4s cubic-bezier(0.25, 0.8, 0.25, 1);
+            border: 1px solid rgba(251, 111, 146, 0.1);
+        }
+
+        @keyframes modalSlide {
+            from {
+                opacity: 0;
+                transform: translateY(40px) scale(0.95);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        .modal-header {
+            background: linear-gradient(135deg, var(--rosa-intenso) 0%, var(--lavanda) 100%);
+            color: white;
+            padding: 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: none;
+        }
+
+        .modal-titulo {
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+
+        .modal-cerrar {
+            background: rgba(255,255,255,0.2);
+            border: none;
+            color: white;
+            font-size: 1.5rem;
+            cursor: pointer;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: var(--transicion);
+        }
+
+        .modal-cerrar:hover {
+            background: rgba(255,255,255,0.3);
+            transform: rotate(90deg);
+        }
+
+        .modal-cuerpo {
+            padding: 2rem;
+            overflow-y: auto;
+            max-height: calc(90vh - 140px);
+        }
+
+        .form-grupo {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+            color: var(--oscuro);
+            font-size: 0.95rem;
+        }
+
+        .form-label .requerido {
+            color: var(--rosa-intenso);
+            margin-left: 3px;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 0.875rem 1rem;
+            border: 2px solid var(--gris-medio);
+            border-radius: 12px;
+            font-size: 1rem;
+            transition: var(--transicion);
+            background: var(--blanco);
+            font-family: inherit;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: var(--rosa-intenso);
+            box-shadow: 0 0 0 3px rgba(251, 111, 146, 0.1);
+        }
+
+        .form-control.error {
+            border-color: var(--rosa-intenso);
+        }
+
+        .form-ayuda {
+            font-size: 0.85rem;
+            color: var(--oscuro-claro);
+            margin-top: 0.5rem;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .modal-footer {
+            padding: 1.5rem;
+            background: #f8f9fa;
+            display: flex;
+            justify-content: flex-end;
+            gap: 1rem;
+            border-top: 1px solid #e0e0e0;
+        }
+
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 12px;
+            font-weight: 600;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: var(--transicion);
+            font-family: inherit;
+        }
+
+        .btn-primario {
+            background: linear-gradient(135deg, var(--rosa-intenso) 0%, var(--lavanda) 100%);
+            color: white;
+            box-shadow: 0 4px 15px rgba(251, 111, 146, 0.3);
+        }
+
+        .btn-primario:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(251, 111, 146, 0.4);
+        }
+
+        .btn-secundario {
+            background: #e0e0e0;
+            color: var(--oscuro);
+        }
+
+        .btn-secundario:hover {
+            background: #d0d0d0;
+        }
+
+        /* ===== NOTIFICACIONES ===== */
+        .notificacion {
+            position: fixed;
+            top: 1.5rem;
+            right: 1.5rem;
+            background: var(--blanco);
+            border-radius: var(--radio);
+            padding: 1.25rem;
+            box-shadow: var(--sombra-fuerte);
+            border-left: 4px solid var(--lavanda);
+            display: flex;
+            align-items: center;
+            gap: 1.25rem;
+            z-index: 3000;
+            transform: translateX(120%);
+            transition: transform 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            max-width: 400px;
+            min-width: 300px;
+        }
+
+        .notificacion.mostrar {
+            transform: translateX(0);
+        }
+
+        .notificacion.exito {
+            border-left-color: var(--verde-menta);
+        }
+
+        .notificacion.error {
+            border-left-color: var(--rosa-intenso);
+        }
+
+        .notificacion.info {
+            border-left-color: var(--lavanda);
+        }
+
+        .notificacion-icono {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.3rem;
+            flex-shrink: 0;
+        }
+
+        .exito .notificacion-icono {
+            background: linear-gradient(135deg, var(--verde-menta) 0%, #52b788 100%);
+            box-shadow: 0 4px 15px rgba(149, 213, 178, 0.3);
+        }
+
+        .error .notificacion-icono {
+            background: linear-gradient(135deg, var(--rosa-intenso) 0%, var(--coral) 100%);
+            box-shadow: 0 4px 15px rgba(251, 111, 146, 0.3);
+        }
+
+        .info .notificacion-icono {
+            background: linear-gradient(135deg, var(--lavanda) 0%, var(--azul-pastel) 100%);
+            box-shadow: 0 4px 15px rgba(162, 210, 255, 0.3);
+        }
+
+        .notificacion-contenido {
+            flex: 1;
+        }
+
+        .notificacion-titulo {
+            font-weight: 700;
+            color: var(--oscuro);
+            margin-bottom: 0.25rem;
+            font-size: 1rem;
+        }
+
+        .notificacion-mensaje {
+            color: var(--oscuro-claro);
+            font-size: 0.9rem;
+            line-height: 1.4;
+        }
+
+        .notificacion-cerrar {
+            background: none;
+            border: none;
+            color: var(--oscuro-claro);
+            cursor: pointer;
+            font-size: 1.2rem;
+            transition: var(--transicion);
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .notificacion-cerrar:hover {
+            background: rgba(251, 111, 146, 0.1);
+            color: var(--rosa-intenso);
+        }
+
+        /* ===== CONFIRMACIÓN ===== */
+        .confirmacion-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.7);
+            backdrop-filter: blur(5px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+            z-index: 2100;
+        }
+
+        .confirmacion-overlay.activo {
+            display: flex;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .confirmacion {
+            background: var(--blanco);
+            border-radius: var(--radio);
+            width: 100%;
+            max-width: 400px;
+            padding: 2rem;
+            text-align: center;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.25);
+            animation: modalSlide 0.4s cubic-bezier(0.25, 0.8, 0.25, 1);
+            border: 1px solid rgba(251, 111, 146, 0.1);
+        }
+
+        .confirmacion-icono {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: var(--rosa-suave);
+            color: var(--rosa-intenso);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8rem;
+            margin: 0 auto 1.5rem;
+        }
+
+        .confirmacion-titulo {
+            font-size: 1.3rem;
+            font-weight: 700;
+            margin-bottom: 0.75rem;
+            color: var(--oscuro);
+        }
+
+        .confirmacion-mensaje {
+            color: var(--oscuro-claro);
+            margin-bottom: 2rem;
+            line-height: 1.5;
+        }
+
+        .confirmacion-acciones {
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+        }
+
+        .btn-cancelar {
+            background: #e0e0e0;
+            color: var(--oscuro);
+        }
+
+        .btn-eliminar {
+            background: linear-gradient(135deg, var(--rosa-intenso) 0%, var(--coral) 100%);
+            color: white;
+            box-shadow: 0 4px 15px rgba(251, 111, 146, 0.3);
+        }
+
+        .btn-eliminar:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(251, 111, 146, 0.4);
+        }
+
+        /* ===== ANIMACIONES DE PRIORIDAD ===== */
+        @keyframes pulseAtrasado {
+            0%, 100% { box-shadow: var(--sombra); }
+            50% { box-shadow: 0 0 0 3px var(--rosa-suave), var(--sombra-fuerte); }
+        }
+
+        @keyframes pulseEstado {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.8; }
+        }
+
+        .cliente-urgente {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: var(--rosa-intenso);
+            color: white;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.7rem;
+            animation: pulseEstado 1s infinite;
+            z-index: 1;
+        }
+
+        /* ===== VERSIÓN ESCRITORIO ===== */
+        @media (min-width: 768px) {
+            body {
+                padding-bottom: 0;
+            }
+            
+            .btn-flotante {
+                bottom: 2.5rem;
+                right: 2.5rem;
+                width: 70px;
+                height: 70px;
+                font-size: 2rem;
+            }
+            
+            .acciones-cliente {
+                grid-template-columns: repeat(3, 1fr);
+            }
+            
+            .btn-accion {
+                flex-direction: row;
+                justify-content: center;
+                padding: 0.85rem 1.5rem;
+            }
+            
+            .cliente-detalles {
+                grid-template-columns: repeat(4, 1fr);
+            }
+            
+            .controles-superiores {
+                flex-wrap: nowrap;
+            }
+            
+            .buscador-contenedor {
+                width: auto;
+                max-width: none;
+                flex: 1;
+                max-width: 350px;
+            }
+        }
+
+        /* ===== VERSIÓN TABLET/ESCRITORIO GRANDE ===== */
+        @media (min-width: 1024px) {
+            .clientes-lista {
+                grid-template-columns: repeat(auto-fill, minmax(500px, 1fr));
+                gap: 1.5rem;
+            }
+            
+            .cliente-tarjeta {
+                margin-bottom: 0;
+            }
+            
+            .header-estadisticas {
+                gap: 30px;
+            }
+            
+            .estadistica-valor {
+                font-size: 1.5rem;
+            }
+        }
+
+        /* ===== LOADING ===== */
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(255, 255, 255, 0.95);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 4000;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .loading-overlay.activo {
+            display: flex;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .loading-spinner {
+            width: 60px;
+            height: 60px;
+            border: 4px solid var(--lavanda-claro);
+            border-top-color: var(--rosa-intenso);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .loading-texto {
+            font-size: 1.1rem;
+            color: var(--oscuro);
+            font-weight: 600;
+        }
+
+        /* ===== UTILIDADES ===== */
+        .oculto {
+            display: none !important;
+        }
+
+        .texto-centro {
+            text-align: center;
+        }
+
+        .mb-1 {
+            margin-bottom: 1rem;
+        }
+
+        .mb-2 {
+            margin-bottom: 2rem;
+        }
+
+        .mt-1 {
+            margin-top: 1rem;
+        }
+
+        .mt-2 {
+            margin-top: 2rem;
+        }
+
+        .d-flex {
+            display: flex;
+        }
+
+        .align-center {
+            align-items: center;
+        }
+
+        .justify-between {
+            justify-content: space-between;
+        }
+
+        .gap-1 {
+            gap: 1rem;
+        }
+
+        .texto-truncate {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+    </style>
+</head>
+<body>
+    <!-- HEADER -->
+    <header class="header">
+        <div class="header-contenido">
+            <div class="logo">
+                <div class="logo-icono">
+                    <i class="fas fa-tint"></i>
+                </div>
+                <div>
+                    <div>WaterTrack</div>
+                    <div style="font-size: 0.85rem; opacity: 0.9; font-weight: normal;">Seguimiento Elegante</div>
+                </div>
+            </div>
+            <div class="header-estadisticas">
+                <div class="estadistica">
+                    <span class="estadistica-valor" id="total-clientes">0</span>
+                    <span class="estadistica-etiqueta">Clientes</span>
+                </div>
+                <div class="estadistica">
+                    <span class="estadistica-valor" id="atrasados-count">0</span>
+                    <span class="estadistica-etiqueta">Atrasados</span>
+                </div>
+                <div class="estadistica">
+                    <span class="estadistica-valor" id="hoy-count">0</span>
+                    <span class="estadistica-etiqueta">Para Hoy</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- FILTROS -->
+    <div class="filtros">
+        <div class="filtros-contenido">
+            <button class="filtro-btn activo" data-filtro="todos">
+                <i class="fas fa-users"></i>
+                Todos
+            </button>
+            <button class="filtro-btn rojo" data-filtro="atrasado">
+                <i class="fas fa-exclamation-circle"></i>
+                Atrasados
+            </button>
+            <button class="filtro-btn amarillo" data-filtro="hoy">
+                <i class="fas fa-calendar-day"></i>
+                Para Hoy
+            </button>
+            <button class="filtro-btn verde" data-filtro="futuro">
+                <i class="fas fa-calendar-alt"></i>
+                Próximos
+            </button>
+            <button class="filtro-btn" data-filtro="pcb">
+                <i class="fas fa-microchip"></i>
+                PCB
+            </button>
+            <button class="filtro-btn" data-filtro="filtro">
+                <i class="fas fa-filter"></i>
+                Filtros
+            </button>
+            <button class="filtro-btn" data-filtro="maquina">
+                <i class="fas fa-tint"></i>
+                Máquinas
+            </button>
+        </div>
+    </div>
+
+    <!-- CONTROLES SUPERIORES -->
+    <div class="controles-superiores">
+        <div class="contador">
+            Mostrando <strong id="mostrando-clientes">0</strong> de <strong id="total-clientes-count">0</strong> clientes
+        </div>
+        <div class="buscador-contenedor">
+            <i class="fas fa-search buscador-icono"></i>
+            <input type="text" class="buscador" id="buscador" placeholder="Buscar por nombre, teléfono, notas...">
+        </div>
+    </div>
+
+    <!-- CONTENEDOR PRINCIPAL -->
+    <div class="contenedor-principal">
+        <!-- LISTA DE CLIENTES -->
+        <div class="clientes-lista" id="clientes-lista">
+            <!-- Clientes se cargarán aquí dinámicamente -->
+        </div>
+
+        <!-- ESTADO VACÍO -->
+        <div class="estado-vacio oculto" id="estado-vacio">
+            <i class="fas fa-heart"></i>
+            <h3>No hay clientes aún</h3>
+            <p>Comienza agregando tu primer cliente para hacer seguimiento de contactos y mantenimientos.</p>
+            <button class="btn-empezar" id="btn-empezar">
+                <i class="fas fa-plus"></i>
+                Agregar Primer Cliente
+            </button>
+        </div>
+    </div>
+
+    <!-- BOTÓN FLOTANTE -->
+    <button class="btn-flotante" id="btn-agregar-cliente">
+        <i class="fas fa-plus"></i>
+    </button>
+
+    <!-- MODAL CLIENTE -->
+    <div class="modal-overlay" id="modal-cliente">
+        <div class="modal">
+            <div class="modal-header">
+                <h2 class="modal-titulo" id="modal-titulo">Nuevo Cliente</h2>
+                <button class="modal-cerrar" id="modal-cerrar">&times;</button>
+            </div>
+            <div class="modal-cuerpo">
+                <form id="form-cliente">
+                    <input type="hidden" id="cliente-id">
+                    
+                    <div class="form-grupo">
+                        <label class="form-label" for="cliente-nombre">
+                            Nombre <span class="requerido">*</span>
+                        </label>
+                        <input type="text" class="form-control" id="cliente-nombre" required
+                               placeholder="Ej: María González">
+                        <div class="form-ayuda">
+                            <i class="fas fa-user-circle"></i>
+                            Nombre completo del cliente
+                        </div>
+                    </div>
+                    
+                    <div class="form-grupo">
+                        <label class="form-label" for="cliente-telefono">
+                            Teléfono <span class="requerido">*</span>
+                        </label>
+                        <input type="tel" class="form-control" id="cliente-telefono" required
+                               placeholder="Ej: +5491122334455">
+                        <div class="form-ayuda">
+                            <i class="fas fa-phone-alt"></i>
+                            Número para contacto directo
+                        </div>
+                    </div>
+                    
+                    <div class="form-grupo">
+                        <label class="form-label" for="cliente-producto">
+                            Producto <span class="requerido">*</span>
+                        </label>
+                        <select class="form-control" id="cliente-producto" required>
+                            <option value="">Seleccionar producto</option>
+                            <option value="PCB">PCB</option>
+                            <option value="Filtro">Filtro</option>
+                            <option value="Máquina de agua">Máquina de agua</option>
+                        </select>
+                        <div class="form-ayuda">
+                            <i class="fas fa-box-open"></i>
+                            Tipo de producto principal
+                        </div>
+                    </div>
+                    
+                    <div class="form-grupo">
+                        <label class="form-label" for="cliente-frecuencia">
+                            Frecuencia de contacto <span class="requerido">*</span>
+                        </label>
+                        <select class="form-control" id="cliente-frecuencia" required>
+                            <option value="30">30 días</option>
+                            <option value="60">60 días</option>
+                            <option value="90">90 días</option>
+                            <option value="180">180 días</option>
+                        </select>
+                        <div class="form-ayuda">
+                            <i class="fas fa-calendar-check"></i>
+                            Cada cuántos días hacer seguimiento
+                        </div>
+                    </div>
+                    
+                    <div class="form-grupo">
+                        <label class="form-label" for="cliente-ultimo-contacto">
+                            Último contacto <span class="requerido">*</span>
+                        </label>
+                        <input type="date" class="form-control" id="cliente-ultimo-contacto" required>
+                        <div class="form-ayuda">
+                            <i class="fas fa-clock"></i>
+                            Fecha del último contacto realizado
+                        </div>
+                    </div>
+                    
+                    <div class="form-grupo">
+                        <label class="form-label" for="cliente-notas">Notas</label>
+                        <textarea class="form-control" id="cliente-notas" rows="3" 
+                                  placeholder="Información adicional, observaciones, detalles del producto..."></textarea>
+                        <div class="form-ayuda">
+                            <i class="fas fa-sticky-note"></i>
+                            Información útil para el seguimiento
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secundario" id="btn-cancelar">Cancelar</button>
+                <button type="button" class="btn btn-primario" id="btn-guardar">
+                    <i class="fas fa-save"></i>
+                    Guardar Cliente
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL CONFIRMACIÓN ELIMINAR -->
+    <div class="confirmacion-overlay" id="confirmacion-eliminar">
+        <div class="confirmacion">
+            <div class="confirmacion-icono">
+                <i class="fas fa-exclamation-triangle"></i>
+            </div>
+            <h3 class="confirmacion-titulo" id="confirmacion-titulo">¿Eliminar cliente?</h3>
+            <p class="confirmacion-mensaje" id="confirmacion-mensaje">
+                Esta acción no se puede deshacer. Se eliminarán todos los datos del cliente.
+            </p>
+            <div class="confirmacion-acciones">
+                <button class="btn btn-cancelar" id="btn-cancelar-eliminar">Cancelar</button>
+                <button class="btn btn-eliminar" id="btn-confirmar-eliminar">
+                    <i class="fas fa-trash"></i>
+                    Eliminar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- NOTIFICACIÓN -->
+    <div class="notificacion" id="notificacion">
+        <div class="notificacion-icono">
+            <i class="fas fa-check"></i>
+        </div>
+        <div class="notificacion-contenido">
+            <div class="notificacion-titulo" id="notificacion-titulo">Éxito</div>
+            <div class="notificacion-mensaje" id="notificacion-mensaje">Operación completada correctamente</div>
+        </div>
+        <button class="notificacion-cerrar" id="notificacion-cerrar">&times;</button>
+    </div>
+
+    <!-- LOADING -->
+    <div class="loading-overlay" id="loading-overlay">
+        <div class="loading-spinner"></div>
+        <div class="loading-texto" id="loading-texto">Cargando...</div>
+    </div>
+
+    <script>
+        // ============================================
+        // CONFIGURACIÓN FIREBASE - CORREGIDA
+        // ============================================
+        
+        const firebaseConfig = {
+            apiKey: "AIzaSyAoa976o0MKxkXcDsIqO--z97VDdyOmXQs",
+            authDomain: "raki-64e1c.firebaseapp.com",
+            projectId: "raki-64e1c",
+            storageBucket: "raki-64e1c.firebasestorage.app",
+            messagingSenderId: "49344057368",
+            appId: "1:49344057368:web:09df3cad8b328f37e8336d",
+            measurementId: "G-R6RSE7NPNW"
+        };
+
+        // Inicializar Firebase
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+        const auth = firebase.auth();
+        
+        const CONFIG = {
+            version: '2.2.0',
+            datosEjemplo: true,
+            localStorageBackup: true
+        };
+
+        const estadoApp = {
+            filtroActual: 'todos',
+            busquedaActual: '',
+            clienteEditando: null,
+            clienteAEliminar: null,
+            datosCargados: false,
+            usuarioId: null,
+            modoOffline: false
+        };
+
+        let datosApp = {
+            clientes: [],
+            configuracion: {
+                usuario: 'Vendedora',
+                recordatorios: true,
+                notificaciones: true
+            }
+        };
+
+        // ============================================
+        // FUNCIONES DEL SISTEMA
+        // ============================================
+
+        function generarId() {
+            return 'cliente_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+        }
+
+        function formatearFecha(fechaString) {
+            if (!fechaString) return 'No definido';
+            
+            try {
+                const fecha = new Date(fechaString);
+                const opciones = {
+                    day: '2-digit',
+                    month: '2-digit',
+                    year: 'numeric'
+                };
+                
+                return fecha.toLocaleDateString('es-ES', opciones);
+            } catch (error) {
+                return 'Fecha inválida';
+            }
+        }
+
+        function formatearTelefono(telefono) {
+            if (!telefono) return '';
+            
+            let limpio = telefono.replace(/\D/g, '');
+            
+            if (limpio.length === 10) {
+                return `(${limpio.substring(0, 3)}) ${limpio.substring(3, 6)}-${limpio.substring(6)}`;
+            } else if (limpio.length === 11) {
+                return `(${limpio.substring(0, 4)}) ${limpio.substring(4, 7)}-${limpio.substring(7)}`;
+            }
+            
+            return telefono;
+        }
+
+        function calcularProximoContacto(ultimoContacto, frecuencia) {
+            if (!ultimoContacto) return null;
+            
+            try {
+                const fechaUltimo = new Date(ultimoContacto);
+                const fechaProximo = new Date(fechaUltimo);
+                fechaProximo.setDate(fechaUltimo.getDate() + parseInt(frecuencia));
+                
+                return fechaProximo.toISOString().split('T')[0];
+            } catch (error) {
+                console.error('Error calculando próximo contacto:', error);
+                return null;
+            }
+        }
+
+        function calcularDiasHastaProximo(proximoContacto) {
+            if (!proximoContacto) return Infinity;
+            
+            try {
+                const hoy = new Date();
+                hoy.setHours(0, 0, 0, 0);
+                
+                const fechaProximo = new Date(proximoContacto);
+                fechaProximo.setHours(0, 0, 0, 0);
+                
+                const diferenciaMs = fechaProximo.getTime() - hoy.getTime();
+                return Math.ceil(diferenciaMs / (1000 * 60 * 60 * 24));
+            } catch (error) {
+                return Infinity;
+            }
+        }
+
+        function determinarEstadoCliente(cliente) {
+            const proximoContacto = calcularProximoContacto(cliente.ultimoContacto, cliente.frecuencia);
+            const diasHastaProximo = calcularDiasHastaProximo(proximoContacto);
+            
+            if (diasHastaProximo < 0) {
+                return {
+                    tipo: 'atrasado',
+                    texto: `ATRASADO ${Math.abs(diasHastaProximo)} DÍAS`,
+                    dias: diasHastaProximo,
+                    clase: 'atrasado',
+                    icono: 'fa-exclamation-circle',
+                    prioridad: 1,
+                    urgente: Math.abs(diasHastaProximo) > 7
+                };
+            } else if (diasHastaProximo === 0) {
+                return {
+                    tipo: 'hoy',
+                    texto: 'PARA HOY',
+                    dias: 0,
+                    clase: 'hoy',
+                    icono: 'fa-calendar-day',
+                    prioridad: 2,
+                    urgente: true
+                };
+            } else if (diasHastaProximo <= 3) {
+                return {
+                    tipo: 'futuro',
+                    texto: `EN ${diasHastaProximo} DÍAS`,
+                    dias: diasHastaProximo,
+                    clase: 'futuro',
+                    icono: 'fa-calendar-alt',
+                    prioridad: 3,
+                    urgente: true
+                };
+            } else {
+                return {
+                    tipo: 'futuro',
+                    texto: `EN ${diasHastaProximo} DÍAS`,
+                    dias: diasHastaProximo,
+                    clase: 'futuro',
+                    icono: 'fa-calendar-alt',
+                    prioridad: 4,
+                    urgente: false
+                };
+            }
+        }
+
+        function filtrarClientes(clientes, filtro, busqueda) {
+            return clientes.filter(cliente => {
+                if (filtro !== 'todos') {
+                    if (['atrasado', 'hoy', 'futuro'].includes(filtro)) {
+                        const estado = determinarEstadoCliente(cliente);
+                        if (estado.tipo !== filtro) return false;
+                    } else {
+                        const productoCliente = cliente.producto.toLowerCase();
+                        const filtroProducto = filtro.toLowerCase();
+                        
+                        if (filtroProducto === 'pcb' && !productoCliente.includes('pcb')) return false;
+                        if (filtroProducto === 'filtro' && !productoCliente.includes('filtro')) return false;
+                        if (filtroProducto === 'maquina' && !productoCliente.includes('máquina') && !productoCliente.includes('maquina')) return false;
+                    }
+                }
+                
+                if (busqueda) {
+                    const busquedaLower = busqueda.toLowerCase();
+                    const textoBusqueda = `${cliente.nombre} ${cliente.telefono} ${cliente.notas || ''} ${cliente.producto}`.toLowerCase();
+                    return textoBusqueda.includes(busquedaLower);
+                }
+                
+                return true;
+            });
+        }
+
+        function ordenarClientes(clientes) {
+            return [...clientes].sort((a, b) => {
+                const estadoA = determinarEstadoCliente(a);
+                const estadoB = determinarEstadoCliente(b);
+                
+                if (estadoA.prioridad !== estadoB.prioridad) {
+                    return estadoA.prioridad - estadoB.prioridad;
+                }
+                
+                if (estadoA.dias !== estadoB.dias) {
+                    return estadoA.dias - estadoB.dias;
+                }
+                
+                return a.nombre.localeCompare(b.nombre);
+            });
+        }
+
+        // ============================================
+        // GESTIÓN DE DATOS CON FIREBASE - CORREGIDA
+        // ============================================
+
+        function mostrarLoading(texto = 'Cargando...') {
+            document.getElementById('loading-texto').textContent = texto;
+            document.getElementById('loading-overlay').classList.add('activo');
+        }
+
+        function ocultarLoading() {
+            document.getElementById('loading-overlay').classList.remove('activo');
+        }
+
+        async function autenticarAnonimo() {
+            try {
+                const userCredential = await auth.signInAnonymously();
+                estadoApp.usuarioId = userCredential.user.uid;
+                console.log('Usuario autenticado:', estadoApp.usuarioId);
+                return true;
+            } catch (error) {
+                console.error('Error en autenticación:', error);
+                estadoApp.modoOffline = true;
+                mostrarNotificacion('Modo offline activado', 'info', 3000);
+                return false;
+            }
+        }
+
+        async function cargarDatosFirebase() {
+            try {
+                const querySnapshot = await db.collection('clientes').get();
+                datosApp.clientes = [];
+                
+                querySnapshot.forEach((doc) => {
+                    const cliente = doc.data();
+                    cliente.id = doc.id;
+                    datosApp.clientes.push(cliente);
+                });
+                
+                // Guardar copia en localStorage
+                if (CONFIG.localStorageBackup) {
+                    localStorage.setItem('watertrack_clientes_backup', JSON.stringify(datosApp.clientes));
+                }
+                
+                return true;
+            } catch (error) {
+                console.error('Error cargando de Firebase:', error);
+                
+                // Intentar cargar desde localStorage
+                if (CONFIG.localStorageBackup) {
+                    const backup = localStorage.getItem('watertrack_clientes_backup');
+                    if (backup) {
+                        datosApp.clientes = JSON.parse(backup);
+                        estadoApp.modoOffline = true;
+                        mostrarNotificacion('Modo offline: datos cargados localmente', 'info', 3000);
+                        return true;
+                    }
+                }
+                
+                return false;
+            }
+        }
+
+        async function guardarClienteFirebase(cliente) {
+            try {
+                const clienteData = {
+                    nombre: cliente.nombre,
+                    telefono: cliente.telefono,
+                    producto: cliente.producto,
+                    frecuencia: cliente.frecuencia,
+                    ultimoContacto: cliente.ultimoContacto,
+                    notas: cliente.notas || '',
+                    activo: true,
+                    fechaCreacion: cliente.fechaCreacion || new Date().toISOString(),
+                    fechaActualizacion: new Date().toISOString()
+                };
+
+                if (cliente.id && cliente.id.startsWith('cliente_')) {
+                    // Actualizar cliente existente
+                    await db.collection('clientes').doc(cliente.id).update(clienteData);
+                    return cliente.id;
+                } else {
+                    // Nuevo cliente
+                    const nuevoId = generarId();
+                    clienteData.id = nuevoId;
+                    await db.collection('clientes').doc(nuevoId).set(clienteData);
+                    return nuevoId;
+                }
+            } catch (error) {
+                console.error('Error guardando en Firebase:', error);
+                
+                // Guardar en localStorage como respaldo
+                if (CONFIG.localStorageBackup) {
+                    try {
+                        let clientesBackup = JSON.parse(localStorage.getItem('watertrack_clientes_backup')) || [];
+                        if (cliente.id && cliente.id.startsWith('cliente_')) {
+                            // Actualizar en backup
+                            const index = clientesBackup.findIndex(c => c.id === cliente.id);
+                            if (index !== -1) {
+                                clientesBackup[index] = cliente;
+                            } else {
+                                clientesBackup.push(cliente);
+                            }
+                        } else {
+                            // Nuevo en backup
+                            cliente.id = generarId();
+                            cliente.fechaCreacion = new Date().toISOString();
+                            clientesBackup.push(cliente);
+                        }
+                        localStorage.setItem('watertrack_clientes_backup', JSON.stringify(clientesBackup));
+                        estadoApp.modoOffline = true;
+                        return cliente.id;
+                    } catch (backupError) {
+                        console.error('Error en backup local:', backupError);
+                        throw error;
+                    }
+                }
+                throw error;
+            }
+        }
+
+        async function eliminarClienteFirebase(clienteId) {
+            try {
+                await db.collection('clientes').doc(clienteId).delete();
+                return true;
+            } catch (error) {
+                console.error('Error eliminando de Firebase:', error);
+                throw error;
+            }
+        }
+
+        async function cargarDatosEjemplo() {
+            const hoy = new Date();
+            const fechaHoy = hoy.toISOString().split('T')[0];
+            
+            const fechaAtrasado = new Date();
+            fechaAtrasado.setDate(hoy.getDate() - 40);
+            
+            const fechaProximo = new Date();
+            fechaProximo.setDate(hoy.getDate() - 25);
+            
+            const fechaFuturo = new Date();
+            fechaFuturo.setDate(hoy.getDate() - 10);
+            
+            const clientesEjemplo = [
+                {
+                    id: generarId(),
+                    nombre: 'María González',
+                    telefono: '+5491122334455',
+                    producto: 'PCB',
+                    frecuencia: 30,
+                    ultimoContacto: fechaAtrasado.toISOString().split('T')[0],
+                    notas: 'Cliente regular. Necesita seguimiento constante.',
+                    fechaCreacion: new Date().toISOString(),
+                    activo: true
+                },
+                {
+                    id: generarId(),
+                    nombre: 'Ana Martínez',
+                    telefono: '+5491155667788',
+                    producto: 'Filtro',
+                    frecuencia: 60,
+                    ultimoContacto: fechaHoy,
+                    notas: 'Interesada en mantenimiento preventivo.',
+                    fechaCreacion: new Date().toISOString(),
+                    activo: true
+                },
+                {
+                    id: generarId(),
+                    nombre: 'Laura Rodríguez',
+                    telefono: '+5491199887766',
+                    producto: 'Máquina de agua',
+                    frecuencia: 90,
+                    ultimoContacto: fechaProximo.toISOString().split('T')[0],
+                    notas: 'Máquina instalada hace 2 meses.',
+                    fechaCreacion: new Date().toISOString(),
+                    activo: true
+                }
+            ];
+            
+            // Guardar cada cliente en Firebase
+            for (const cliente of clientesEjemplo) {
+                try {
+                    await db.collection('clientes').doc(cliente.id).set(cliente);
+                } catch (error) {
+                    console.error('Error guardando cliente ejemplo:', error);
+                }
+            }
+            
+            datosApp.clientes = clientesEjemplo;
+        }
+
+        // ============================================
+        // INTERFAZ DE USUARIO
+        // ============================================
+
+        function actualizarInterfaz() {
+            actualizarListaClientes();
+            actualizarEstadisticas();
+        }
+
+        function actualizarListaClientes() {
+            const lista = document.getElementById('clientes-lista');
+            const estadoVacio = document.getElementById('estado-vacio');
+            
+            let clientesFiltrados = filtrarClientes(
+                datosApp.clientes.filter(c => c.activo !== false),
+                estadoApp.filtroActual,
+                estadoApp.busquedaActual
+            );
+            
+            clientesFiltrados = ordenarClientes(clientesFiltrados);
+            
+            document.getElementById('mostrando-clientes').textContent = clientesFiltrados.length;
+            document.getElementById('total-clientes-count').textContent = datosApp.clientes.filter(c => c.activo !== false).length;
+            
+            if (clientesFiltrados.length === 0) {
+                estadoVacio.classList.remove('oculto');
+                lista.innerHTML = '';
+                return;
+            }
+            
+            estadoVacio.classList.add('oculto');
+            
+            let htmlClientes = '';
+            
+            clientesFiltrados.forEach(cliente => {
+                const estado = determinarEstadoCliente(cliente);
+                const proximoContacto = calcularProximoContacto(cliente.ultimoContacto, cliente.frecuencia);
+                const fechaProximoFormateada = formatearFecha(proximoContacto);
+                const fechaUltimoFormateada = formatearFecha(cliente.ultimoContacto);
+                const telefonoFormateado = formatearTelefono(cliente.telefono);
+                
+                const claseProducto = cliente.producto.toLowerCase().includes('pcb') ? 'pcb' :
+                                    cliente.producto.toLowerCase().includes('filtro') ? 'filtro' : 'maquina';
+                
+                htmlClientes += `
+                    <div class="cliente-tarjeta ${estado.clase}" data-id="${cliente.id}">
+                        ${estado.urgente ? '<div class="cliente-urgente"><i class="fas fa-exclamation"></i></div>' : ''}
+                        
+                        <div class="cliente-header">
+                            <div class="cliente-info-principal">
+                                <div class="cliente-nombre">${cliente.nombre}</div>
+                                <div class="cliente-producto ${claseProducto}">
+                                    <i class="fas fa-${claseProducto === 'pcb' ? 'microchip' : claseProducto === 'filtro' ? 'filter' : 'tint'}"></i>
+                                    ${cliente.producto}
+                                </div>
+                            </div>
+                            <div class="cliente-estado estado-${estado.tipo}">
+                                <i class="fas ${estado.icono}"></i>
+                                ${estado.texto}
+                            </div>
+                        </div>
+                        
+                        <div class="cliente-detalles">
+                            <div class="detalle-item">
+                                <span class="detalle-etiqueta">Teléfono</span>
+                                <span class="detalle-valor">${telefonoFormateado}</span>
+                            </div>
+                            <div class="detalle-item">
+                                <span class="detalle-etiqueta">Frecuencia</span>
+                                <span class="detalle-valor">${cliente.frecuencia} días</span>
+                            </div>
+                            <div class="detalle-item">
+                                <span class="detalle-etiqueta">Último contacto</span>
+                                <span class="detalle-valor">${fechaUltimoFormateada}</span>
+                            </div>
+                            <div class="detalle-item">
+                                <span class="detalle-etiqueta">Próximo contacto</span>
+                                <span class="detalle-valor ${estado.tipo}">${fechaProximoFormateada}</span>
+                            </div>
+                        </div>
+                        
+                        ${cliente.notas ? `
+                            <div class="cliente-notas">
+                                <i class="fas fa-sticky-note"></i>
+                                ${cliente.notas}
+                            </div>
+                        ` : ''}
+                        
+                        <div class="acciones-cliente">
+                            <button class="btn-accion btn-llamar" onclick="llamarCliente('${cliente.id}')" title="Llamar al cliente">
+                                <i class="fas fa-phone"></i>
+                                <span>Llamar</span>
+                            </button>
+                            <button class="btn-accion btn-whatsapp" onclick="whatsappCliente('${cliente.id}')" title="Enviar WhatsApp">
+                                <i class="fab fa-whatsapp"></i>
+                                <span>WhatsApp</span>
+                            </button>
+                            <button class="btn-accion btn-contacto" onclick="registrarContacto('${cliente.id}')" title="Registrar contacto realizado">
+                                <i class="fas fa-check-circle"></i>
+                                <span>Registrar</span>
+                            </button>
+                        </div>
+                        
+                        <div style="margin-top: 1rem; display: flex; justify-content: flex-end; gap: 0.5rem;">
+                            <button class="filtro-btn" onclick="editarCliente('${cliente.id}')" style="padding: 0.4rem 0.8rem; font-size: 0.8rem;">
+                                <i class="fas fa-edit"></i>
+                                Editar
+                            </button>
+                            <button class="filtro-btn rojo" onclick="confirmarEliminarCliente('${cliente.id}', '${cliente.nombre}')" style="padding: 0.4rem 0.8rem; font-size: 0.8rem;">
+                                <i class="fas fa-trash"></i>
+                                Eliminar
+                            </button>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            lista.innerHTML = htmlClientes;
+        }
+
+        function actualizarEstadisticas() {
+            const totalClientes = datosApp.clientes.filter(c => c.activo !== false).length;
+            
+            let atrasados = 0;
+            let hoy = 0;
+            
+            datosApp.clientes.filter(c => c.activo !== false).forEach(cliente => {
+                const estado = determinarEstadoCliente(cliente);
+                if (estado.tipo === 'atrasado') atrasados++;
+                if (estado.tipo === 'hoy') hoy++;
+            });
+            
+            document.getElementById('total-clientes').textContent = totalClientes;
+            document.getElementById('atrasados-count').textContent = atrasados;
+            document.getElementById('hoy-count').textContent = hoy;
+        }
+
+        function mostrarNotificacion(mensaje, tipo = 'exito', duracion = 4000) {
+            const notificacion = document.getElementById('notificacion');
+            const titulo = document.getElementById('notificacion-titulo');
+            const mensajeElem = document.getElementById('notificacion-mensaje');
+            
+            notificacion.className = 'notificacion';
+            notificacion.classList.add(tipo);
+            
+            titulo.textContent = tipo === 'exito' ? '¡Éxito!' : 
+                                tipo === 'error' ? 'Error' : 
+                                'Información';
+            mensajeElem.textContent = mensaje;
+            
+            const icono = notificacion.querySelector('.notificacion-icono i');
+            icono.className = tipo === 'exito' ? 'fas fa-check' :
+                            tipo === 'error' ? 'fas fa-exclamation-circle' :
+                            'fas fa-info-circle';
+            
+            notificacion.classList.add('mostrar');
+            
+            const timeoutId = setTimeout(() => {
+                notificacion.classList.remove('mostrar');
+            }, duracion);
+            
+            const cerrarBtn = document.getElementById('notificacion-cerrar');
+            cerrarBtn.onclick = () => {
+                clearTimeout(timeoutId);
+                notificacion.classList.remove('mostrar');
+            };
+        }
+
+        // ============================================
+        // ACCIONES CON CLIENTES
+        // ============================================
+
+        function llamarCliente(clienteId) {
+            const cliente = datosApp.clientes.find(c => c.id === clienteId);
+            if (!cliente) {
+                mostrarNotificacion('Cliente no encontrado', 'error');
+                return;
+            }
+            
+            const telefonoLimpio = cliente.telefono.replace(/\D/g, '');
+            const enlaceLlamada = `tel:${telefonoLimpio}`;
+            
+            if (confirm(`¿Llamar a ${cliente.nombre}?\n${cliente.telefono}`)) {
+                window.open(enlaceLlamada, '_self');
+                
+                setTimeout(() => {
+                    if (confirm('¿Registrar esta llamada como contacto realizado?')) {
+                        registrarContacto(clienteId);
+                    }
+                }, 1000);
+            }
+        }
+
+        function whatsappCliente(clienteId) {
+            const cliente = datosApp.clientes.find(c => c.id === clienteId);
+            if (!cliente) {
+                mostrarNotificacion('Cliente no encontrado', 'error');
+                return;
+            }
+            
+            const telefonoLimpio = cliente.telefono.replace(/\D/g, '');
+            let numeroWhatsApp = telefonoLimpio;
+            
+            if (numeroWhatsApp.startsWith('0')) {
+                numeroWhatsApp = numeroWhatsApp.substring(1);
+            }
+            
+            if (!numeroWhatsApp.startsWith('54')) {
+                numeroWhatsApp = '54' + numeroWhatsApp;
+            }
+            
+            let mensaje = `¡Hola ${cliente.nombre.split(' ')[0]}! 👋\n\n`;
+            mensaje += `Soy ${datosApp.configuracion.usuario} de WaterTrack. `;
+            
+            const estado = determinarEstadoCliente(cliente);
+            if (estado.tipo === 'atrasado') {
+                mensaje += `Te contacto porque teníamos programado un seguimiento y quería saber cómo estás.`;
+            } else if (estado.tipo === 'hoy') {
+                mensaje += `Te contacto para el seguimiento programado de hoy. ¿Cómo estás?`;
+            } else {
+                mensaje += `Te contacto para coordinar el próximo seguimiento de tu ${cliente.producto.toLowerCase()}.`;
+            }
+            
+            mensaje += `\n\n¡Quedo atenta!`;
+            
+            const url = `https://wa.me/${numeroWhatsApp}?text=${encodeURIComponent(mensaje)}`;
+            window.open(url, '_blank');
+            
+            setTimeout(() => {
+                if (confirm('¿Registrar este WhatsApp como contacto realizado?')) {
+                    registrarContacto(clienteId);
+                }
+            }, 500);
+        }
+
+        async function registrarContacto(clienteId) {
+            const clienteIndex = datosApp.clientes.findIndex(c => c.id === clienteId);
+            if (clienteIndex === -1) {
+                mostrarNotificacion('Cliente no encontrado', 'error');
+                return;
+            }
+            
+            const hoy = new Date().toISOString().split('T')[0];
+            datosApp.clientes[clienteIndex].ultimoContacto = hoy;
+            
+            try {
+                await guardarClienteFirebase(datosApp.clientes[clienteIndex]);
+                actualizarInterfaz();
+                mostrarNotificacion(
+                    `Contacto registrado con ${datosApp.clientes[clienteIndex].nombre}`,
+                    'exito'
+                );
+            } catch (error) {
+                mostrarNotificacion('Error al guardar contacto', 'error');
+            }
+        }
+
+        function editarCliente(clienteId) {
+            const cliente = datosApp.clientes.find(c => c.id === clienteId);
+            if (!cliente) {
+                mostrarNotificacion('Cliente no encontrado', 'error');
+                return;
+            }
+            
+            abrirModalCliente(clienteId);
+        }
+
+        function confirmarEliminarCliente(clienteId, nombreCliente) {
+            const cliente = datosApp.clientes.find(c => c.id === clienteId);
+            if (!cliente) return;
+            
+            estadoApp.clienteAEliminar = clienteId;
+            
+            document.getElementById('confirmacion-titulo').textContent = `¿Eliminar a ${nombreCliente}?`;
+            document.getElementById('confirmacion-mensaje').textContent = 
+                `Esta acción eliminará permanentemente a ${nombreCliente} y todos sus datos.`;
+            
+            document.getElementById('confirmacion-eliminar').classList.add('activo');
+        }
+
+        async function eliminarCliente(clienteId) {
+            const clienteIndex = datosApp.clientes.findIndex(c => c.id === clienteId);
+            if (clienteIndex === -1) {
+                mostrarNotificacion('Cliente no encontrado', 'error');
+                return;
+            }
+            
+            const nombreCliente = datosApp.clientes[clienteIndex].nombre;
+            
+            try {
+                await eliminarClienteFirebase(clienteId);
+                datosApp.clientes.splice(clienteIndex, 1);
+                
+                // Actualizar backup local
+                if (CONFIG.localStorageBackup) {
+                    localStorage.setItem('watertrack_clientes_backup', JSON.stringify(datosApp.clientes));
+                }
+                
+                actualizarInterfaz();
+                mostrarNotificacion(
+                    `Cliente ${nombreCliente} eliminado`,
+                    'exito'
+                );
+            } catch (error) {
+                mostrarNotificacion('Error al eliminar cliente', 'error');
+            }
+            
+            cerrarConfirmacionEliminar();
+        }
+
+        // ============================================
+        // GESTIÓN DE MODALES
+        // ============================================
+
+        function abrirModalCliente(clienteId = null) {
+            const modal = document.getElementById('modal-cliente');
+            const titulo = document.getElementById('modal-titulo');
+            
+            // Configurar fecha de hoy por defecto
+            const hoy = new Date().toISOString().split('T')[0];
+            document.getElementById('cliente-ultimo-contacto').value = hoy;
+            
+            if (clienteId) {
+                titulo.textContent = 'Editar Cliente';
+                estadoApp.clienteEditando = clienteId;
+                
+                const cliente = datosApp.clientes.find(c => c.id === clienteId);
+                if (cliente) {
+                    document.getElementById('cliente-id').value = cliente.id;
+                    document.getElementById('cliente-nombre').value = cliente.nombre;
+                    document.getElementById('cliente-telefono').value = cliente.telefono;
+                    document.getElementById('cliente-producto').value = cliente.producto;
+                    document.getElementById('cliente-frecuencia').value = cliente.frecuencia;
+                    document.getElementById('cliente-ultimo-contacto').value = cliente.ultimoContacto;
+                    document.getElementById('cliente-notas').value = cliente.notas || '';
+                }
+            } else {
+                titulo.textContent = 'Nuevo Cliente';
+                estadoApp.clienteEditando = null;
+                document.getElementById('form-cliente').reset();
+                document.getElementById('cliente-id').value = '';
+                document.getElementById('cliente-frecuencia').value = '30';
+            }
+            
+            modal.classList.add('activo');
+            document.getElementById('cliente-nombre').focus();
+        }
+
+        function cerrarModalCliente() {
+            document.getElementById('modal-cliente').classList.remove('activo');
+            estadoApp.clienteEditando = null;
+            document.getElementById('form-cliente').reset();
+        }
+
+        function cerrarConfirmacionEliminar() {
+            document.getElementById('confirmacion-eliminar').classList.remove('activo');
+            estadoApp.clienteAEliminar = null;
+        }
+
+        async function guardarCliente() {
+            // Validar formulario
+            const nombre = document.getElementById('cliente-nombre').value.trim();
+            const telefono = document.getElementById('cliente-telefono').value.trim();
+            const producto = document.getElementById('cliente-producto').value;
+            const frecuencia = document.getElementById('cliente-frecuencia').value;
+            const ultimoContacto = document.getElementById('cliente-ultimo-contacto').value;
+            const notas = document.getElementById('cliente-notas').value.trim();
+            const id = document.getElementById('cliente-id').value;
+            
+            if (!nombre || !telefono || !producto || !frecuencia || !ultimoContacto) {
+                mostrarNotificacion('Por favor completa todos los campos obligatorios', 'error');
+                return;
+            }
+            
+            if (telefono.replace(/\D/g, '').length < 8) {
+                mostrarNotificacion('Por favor ingresa un número de teléfono válido', 'error');
+                return;
+            }
+            
+            const datosCliente = {
+                id: id || generarId(),
+                nombre,
+                telefono,
+                producto,
+                frecuencia: parseInt(frecuencia),
+                ultimoContacto,
+                notas,
+                activo: true
+            };
+            
+            try {
+                mostrarLoading('Guardando cliente...');
+                
+                // Si es edición, mantener fecha de creación original
+                if (id) {
+                    const clienteExistente = datosApp.clientes.find(c => c.id === id);
+                    if (clienteExistente) {
+                        datosCliente.fechaCreacion = clienteExistente.fechaCreacion;
+                    }
+                } else {
+                    datosCliente.fechaCreacion = new Date().toISOString();
+                }
+                
+                // Guardar en Firebase (o backup local)
+                const clienteIdGuardado = await guardarClienteFirebase(datosCliente);
+                datosCliente.id = clienteIdGuardado;
+                
+                // Actualizar array local
+                if (id) {
+                    const index = datosApp.clientes.findIndex(c => c.id === id);
+                    if (index !== -1) {
+                        datosApp.clientes[index] = datosCliente;
+                    }
+                } else {
+                    datosApp.clientes.push(datosCliente);
+                }
+                
+                // Actualizar backup local
+                if (CONFIG.localStorageBackup) {
+                    localStorage.setItem('watertrack_clientes_backup', JSON.stringify(datosApp.clientes));
+                }
+                
+                cerrarModalCliente();
+                actualizarInterfaz();
+                
+                mostrarNotificacion(
+                    id ? 'Cliente actualizado exitosamente' : 'Cliente creado exitosamente',
+                    'exito'
+                );
+                
+            } catch (error) {
+                console.error('Error guardando cliente:', error);
+                mostrarNotificacion('Error al guardar cliente: ' + error.message, 'error');
+            } finally {
+                ocultarLoading();
+            }
+        }
+
+        // ============================================
+        // INICIALIZACIÓN
+        // ============================================
+
+        function configurarEventos() {
+            // Filtros
+            document.querySelectorAll('.filtro-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    document.querySelectorAll('.filtro-btn').forEach(b => {
+                        b.classList.remove('activo');
+                    });
+                    
+                    this.classList.add('activo');
+                    estadoApp.filtroActual = this.getAttribute('data-filtro');
+                    actualizarInterfaz();
+                });
+            });
+            
+            // Búsqueda
+            const buscador = document.getElementById('buscador');
+            let busquedaTimeout;
+            buscador.addEventListener('input', function() {
+                clearTimeout(busquedaTimeout);
+                busquedaTimeout = setTimeout(() => {
+                    estadoApp.busquedaActual = this.value;
+                    actualizarInterfaz();
+                }, 300);
+            });
+            
+            // Botón flotante
+            document.getElementById('btn-agregar-cliente').addEventListener('click', () => {
+                abrirModalCliente();
+            });
+            
+            // Botón empezar
+            document.getElementById('btn-empezar').addEventListener('click', () => {
+                abrirModalCliente();
+            });
+            
+            // Modal cliente
+            document.getElementById('modal-cerrar').addEventListener('click', cerrarModalCliente);
+            document.getElementById('btn-cancelar').addEventListener('click', cerrarModalCliente);
+            document.getElementById('btn-guardar').addEventListener('click', guardarCliente);
+            
+            // Cerrar modal al hacer clic fuera
+            document.getElementById('modal-cliente').addEventListener('click', function(e) {
+                if (e.target === this) {
+                    cerrarModalCliente();
+                }
+            });
+            
+            // Confirmación eliminar
+            document.getElementById('btn-cancelar-eliminar').addEventListener('click', cerrarConfirmacionEliminar);
+            document.getElementById('btn-confirmar-eliminar').addEventListener('click', () => {
+                if (estadoApp.clienteAEliminar) {
+                    eliminarCliente(estadoApp.clienteAEliminar);
+                }
+            });
+            
+            // Cerrar confirmación al hacer clic fuera
+            document.getElementById('confirmacion-eliminar').addEventListener('click', function(e) {
+                if (e.target === this) {
+                    cerrarConfirmacionEliminar();
+                }
+            });
+            
+            // Permitir Enter en formulario
+            document.getElementById('form-cliente').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    guardarCliente();
+                }
+            });
+        }
+
+        async function inicializarApp() {
+            console.log('🌸 Inicializando WaterTrack v' + CONFIG.version);
+            
+            mostrarLoading('Inicializando sistema...');
+            
+            try {
+                // Autenticar
+                await autenticarAnonimo();
+                
+                // Cargar datos
+                await cargarDatosFirebase();
+                
+                // Si no hay datos, cargar ejemplo
+                if (datosApp.clientes.length === 0 && CONFIG.datosEjemplo) {
+                    await cargarDatosEjemplo();
+                }
+                
+                estadoApp.datosCargados = true;
+                
+                // Configurar eventos
+                configurarEventos();
+                
+                // Configurar fecha de hoy por defecto
+                const hoy = new Date().toISOString().split('T')[0];
+                document.getElementById('cliente-ultimo-contacto').value = hoy;
+                
+                // Actualizar interfaz
+                actualizarInterfaz();
+                
+                console.log('✅ Aplicación inicializada correctamente');
+                
+                // Mostrar mensaje de bienvenida
+                setTimeout(() => {
+                    const atrasados = datosApp.clientes.filter(c => {
+                        const estado = determinarEstadoCliente(c);
+                        return estado.tipo === 'atrasado' && c.activo !== false;
+                    }).length;
+                    
+                    if (atrasados > 0) {
+                        mostrarNotificacion(
+                            `¡Atención! Tienes ${atrasados} cliente(s) atrasados para contactar`,
+                            'info',
+                            5000
+                        );
+                    } else if (datosApp.clientes.length === 0) {
+                        mostrarNotificacion(
+                            '¡Bienvenida a WaterTrack! Comienza agregando tu primer cliente.',
+                            'info',
+                            4000
+                        );
+                    }
+                }, 1000);
+                
+            } catch (error) {
+                console.error('Error inicializando app:', error);
+                mostrarNotificacion('Error al cargar datos', 'error');
+            } finally {
+                ocultarLoading();
+            }
+        }
+
+        // Iniciar cuando el DOM esté listo
+        document.addEventListener('DOMContentLoaded', inicializarApp);
+
+        // ============================================
+        // FUNCIONES GLOBALES
+        // ============================================
+
+        window.llamarCliente = llamarCliente;
+        window.whatsappCliente = whatsappCliente;
+        window.registrarContacto = registrarContacto;
+        window.editarCliente = editarCliente;
+        window.confirmarEliminarCliente = confirmarEliminarCliente;
+        window.abrirModalCliente = abrirModalCliente;
+
+        window.limpiarDatos = async function() {
+            if (confirm('¿Estás seguro de limpiar TODOS los datos? Esto no se puede deshacer.')) {
+                try {
+                    mostrarLoading('Limpiando datos...');
+                    
+                    const querySnapshot = await db.collection('clientes').get();
+                    const batch = db.batch();
+                    
+                    querySnapshot.forEach((doc) => {
+                        batch.delete(doc.ref);
+                    });
+                    
+                    await batch.commit();
+                    
+                    datosApp.clientes = [];
+                    localStorage.removeItem('watertrack_clientes_backup');
+                    
+                    actualizarInterfaz();
+                    
+                    mostrarNotificacion('Todos los datos han sido eliminados', 'exito');
+                } catch (error) {
+                    mostrarNotificacion('Error al limpiar datos', 'error');
+                } finally {
+                    ocultarLoading();
+                }
+            }
+        };
+
+        window.cargarEjemplo = async function() {
+            if (confirm('¿Cargar datos de ejemplo? Esto agregará clientes de ejemplo a tu base de datos.')) {
+                try {
+                    mostrarLoading('Cargando datos de ejemplo...');
+                    await cargarDatosEjemplo();
+                    actualizarInterfaz();
+                    mostrarNotificacion('Datos de ejemplo cargados', 'exito');
+                } catch (error) {
+                    mostrarNotificacion('Error al cargar datos de ejemplo', 'error');
+                } finally {
+                    ocultarLoading();
+                }
+            }
+        };
+    </script>
+</body>
+</html>
